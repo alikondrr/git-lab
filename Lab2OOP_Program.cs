@@ -1,46 +1,26 @@
 ﻿using System;
 
-namespace Lab2OOP
+namespace lab2
 {
     public abstract class GameObject
     {
-        private static int _nextId = 1;
-
-        private readonly int _id;
-        private readonly string _name;
+        private int _id;
+        private string _name;
         private int _x;
         private int _y;
 
-        protected GameObject(string name, int x, int y)
+        public GameObject(int id, string name, int x, int y)
         {
-            if (string.IsNullOrWhiteSpace(name))
-                throw new ArgumentException("Имя не может быть пустым", nameof(name));
-
-            _id = _nextId++;
+            _id = id;
             _name = name;
             _x = x;
             _y = y;
         }
 
-        public int GetId()
-        {
-            return _id;
-        }
-
-        public string GetName()
-        {
-            return _name;
-        }
-
-        public int GetX()
-        {
-            return _x;
-        }
-
-        public int GetY()
-        {
-            return _y;
-        }
+        public int GetId() => _id;
+        public string GetName() => _name;
+        public int GetX() => _x;
+        public int GetY() => _y;
 
         protected void SetPosition(int x, int y)
         {
@@ -59,16 +39,13 @@ namespace Lab2OOP
         void Move(int x, int y);
     }
 
-    public abstract class Unit : GameObject
+    public class Unit : GameObject
     {
         private float _hp;
 
-        protected Unit(string name, int x, int y, float hp)
-            : base(name, x, y)
+        public Unit(int id, string name, int x, int y, float hp)
+            : base(id, name, x, y)
         {
-            if (float.IsNaN(hp) || float.IsInfinity(hp) || hp < 0)
-                throw new ArgumentOutOfRangeException(nameof(hp));
-
             _hp = hp;
         }
 
@@ -82,137 +59,77 @@ namespace Lab2OOP
             return _hp;
         }
 
-        public virtual void ReceiveDamage(float damage)
+        public void ReceiveDamage(float damage)
         {
-            if (float.IsNaN(damage) || float.IsInfinity(damage) || damage < 0)
-                throw new ArgumentOutOfRangeException(nameof(damage));
-
-            _hp = Math.Max(0f, _hp - damage);
+            if (damage < 0) return;
+            _hp -= damage;
+            if (_hp < 0) _hp = 0;
         }
     }
 
-    public abstract class Building : GameObject
+    public class Building : GameObject
     {
-        private readonly bool _built;
+        private bool _isBuilt;
 
-        protected Building(string name, int x, int y, bool built)
-            : base(name, x, y)
+        public Building(int id, string name, int x, int y, bool isBuilt)
+            : base(id, name, x, y)
         {
-            _built = built;
+            _isBuilt = isBuilt;
         }
 
         public bool IsBuilt()
         {
-            return _built;
+            return _isBuilt;
         }
     }
 
     public class Archer : Unit, IAttacker, IMoveable
     {
-        private readonly float _damage;
+        private float _damage = 10f;
 
-        public Archer(string name, int x, int y, float hp, float damage)
-            : base(name, x, y, hp)
+        public Archer(int id, string name, int x, int y, float hp)
+            : base(id, name, x, y, hp)
         {
-            if (float.IsNaN(damage) || float.IsInfinity(damage) || damage < 0)
-                throw new ArgumentOutOfRangeException(nameof(damage));
-
-            _damage = damage;
         }
 
         public void Attack(Unit unit)
         {
-            if (unit == null)
-                throw new ArgumentNullException(nameof(unit));
-
-            if (!IsAlive())
-            {
-                Console.WriteLine($"{GetName()} мёртв и не может атаковать.");
-                return;
-            }
-
-            if (!unit.IsAlive())
-            {
-                Console.WriteLine($"{unit.GetName()} уже мёртв.");
-                return;
-            }
-
-            Console.WriteLine(
-                $"{GetName()} атакует {unit.GetName()} и наносит {_damage} урона.");
-
+            if (!IsAlive()) return;
             unit.ReceiveDamage(_damage);
         }
 
         public void Move(int x, int y)
         {
-            if (!IsAlive())
-            {
-                Console.WriteLine($"{GetName()} мёртв и не может двигаться.");
-                return;
-            }
-
-            Console.WriteLine(
-                $"{GetName()} перемещается из ({GetX()}, {GetY()}) в ({x}, {y}).");
-
             SetPosition(x, y);
         }
     }
 
     public class Fort : Building, IAttacker
     {
-        private readonly float _damage;
+        private float _damage = 50f;
 
-        public Fort(string name, int x, int y, bool built, float damage)
-            : base(name, x, y, built)
+        public Fort(int id, string name, int x, int y, bool isBuilt)
+            : base(id, name, x, y, isBuilt)
         {
-            if (float.IsNaN(damage) || float.IsInfinity(damage) || damage < 0)
-                throw new ArgumentOutOfRangeException(nameof(damage));
-
-            _damage = damage;
         }
 
         public void Attack(Unit unit)
         {
-            if (unit == null)
-                throw new ArgumentNullException(nameof(unit));
-
-            if (!IsBuilt())
-            {
-                Console.WriteLine($"{GetName()} ещё не построена и не может атаковать.");
-                return;
-            }
-
-            if (!unit.IsAlive())
-            {
-                Console.WriteLine($"{unit.GetName()} уже мёртв.");
-                return;
-            }
-
-            Console.WriteLine(
-                $"{GetName()} стреляет по {unit.GetName()} и наносит {_damage} урона.");
-
+            if (!IsBuilt()) return;
             unit.ReceiveDamage(_damage);
         }
     }
 
-    public class MobileHome : Building, IMoveable
+    public class MobileHouse : Building, IMoveable
     {
-        public MobileHome(string name, int x, int y, bool built)
-            : base(name, x, y, built)
+        public MobileHouse(int id, string name, int x, int y, bool isBuilt)
+            : base(id, name, x, y, isBuilt)
         {
         }
 
         public void Move(int x, int y)
         {
-            if (!IsBuilt())
-            {
-                Console.WriteLine($"{GetName()} ещё не построен и не может двигаться.");
-                return;
-            }
-
-            Console.WriteLine(
-                $"{GetName()} едет из ({GetX()}, {GetY()}) в ({x}, {y}).");
-
+            if (!IsBuilt()) return;
             SetPosition(x, y);
         }
     }
@@ -221,46 +138,20 @@ namespace Lab2OOP
     {
         public static void Main()
         {
-            Archer archer = new Archer("Лучник", 0, 0, 100, 15);
-            Archer enemy = new Archer("Вражеский лучник", 5, 5, 80, 10);
-            Fort fort = new Fort("Крепость", 10, 10, true, 40);
-            MobileHome house = new MobileHome("Дом на колёсах", 2, 2, true);
+            Archer player1 = new Archer(1, "Лучник", 0, 0, 100f);
+            Archer enemy = new Archer(2, "Противник", 5, 5, 80f);
 
-            Console.WriteLine("=== Игровые объекты ===");
+            Fort fort = new Fort(3, "Крепость", 10, 10, true);
+            MobileHouse house = new MobileHouse(4, "Дом", 2, 2, true);
 
-            Console.WriteLine(
-                $"{archer.GetName()} | id={archer.GetId()} | hp={archer.GetHp()} | ({archer.GetX()}, {archer.GetY()})");
-
-            Console.WriteLine(
-                $"{fort.GetName()} | id={fort.GetId()} | built={fort.IsBuilt()} | ({fort.GetX()}, {fort.GetY()})");
-
-            Console.WriteLine(
-                $"{house.GetName()} | id={house.GetId()} | built={house.IsBuilt()} | ({house.GetX()}, {house.GetY()})");
-
-            Console.WriteLine("\n=== Перемещение ===");
-
-            archer.Move(3, 4);
-            house.Move(7, 8);
-
-            Console.WriteLine("\n=== Атака ===");
-
-            archer.Attack(enemy);
+            player1.Move(3, 4);
+            player1.Attack(enemy);
             fort.Attack(enemy);
+            house.Move(6, 7);
 
-            Console.WriteLine(
-                $"\nПосле атак: {enemy.GetName()} | hp={enemy.GetHp()} | alive={enemy.IsAlive()}");
-
-            Console.WriteLine("\n=== Полиморфизм ===");
-
-            IAttacker[] attackers = { archer, fort };
-
-            foreach (IAttacker attacker in attackers)
-            {
-                attacker.Attack(enemy);
-            }
-
-            Console.WriteLine(
-                $"\nПосле повторных атак: {enemy.GetName()} | hp={enemy.GetHp()} | alive={enemy.IsAlive()}");
+            Console.WriteLine("Здоровье противника: " + enemy.GetHp());
+            Console.WriteLine("Координаты дома: " +
+                house.GetX() + ", " + house.GetY());
         }
     }
 }
